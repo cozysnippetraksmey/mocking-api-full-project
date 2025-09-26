@@ -1,0 +1,327 @@
+<div class="mock-api-dashboard">
+  <!-- Header with Tabs -->
+  <div class="dashboard-header">
+    <div class="header-content">
+      <h1>🎯 Mock API Portal</h1>
+      <p>Create mock APIs and view all data generated through them</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-navigation">
+      <button
+        class="tab-button"
+        [class.active]="isTabActive('manage')"
+        (click)="setActiveTab('manage')">
+        🔧 Manage APIs
+      </button>
+      <button
+        class="tab-button"
+        [class.active]="isTabActive('data')"
+        (click)="setActiveTab('data')">
+        📊 View Data Records
+      </button>
+      <button
+        class="tab-button"
+        [class.active]="isTabActive('users')"
+        (click)="setActiveTab('users')">
+        👥 User Dashboard
+      </button>
+    </div>
+
+    @if (isTabActive('manage')) {
+      <button class="btn-primary" (click)="openCreateForm()">
+        <i class="icon-plus"></i>
+        Create New Mock API
+      </button>
+    }
+  </div>
+
+  <!-- Tab Content -->
+  <div class="tab-content">
+    <!-- Manage APIs Tab -->
+    <div class="manage-apis-tab" *ngIf="activeTab() === 'manage'">
+      <!-- Search and Filters -->
+      <div class="search-section">
+        <div class="search-input-container">
+          <input
+            type="text"
+            placeholder="Search by name or path..."
+            class="search-input"
+            (input)="onSearch($any($event.target).value || '')"
+            [value]="searchTerm()"
+          >
+          <i class="icon-search"></i>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      @if (isLoading()) {
+        <div class="loading-container">
+          <div class="spinner"></div>
+          <p>Loading mock APIs...</p>
+        </div>
+      }
+
+      <!-- Error State -->
+      @if (error()) {
+        <div class="error-container">
+          <div class="error-message">
+            <i class="icon-error"></i>
+            <div>
+              <h3>Error</h3>
+              <p>{{ error()?.message }}</p>
+              <button class="btn-secondary" (click)="loadMockApis()">Retry</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Mock APIs Grid -->
+      @if (!isLoading() && !error() && filteredMockApis().length > 0) {
+        <div class="mock-apis-grid">
+          @for (mockApi of filteredMockApis(); track mockApi.id) {
+            <div class="mock-api-card">
+              <div class="card-header">
+                <div class="card-title">
+                  <h3>{{ mockApi.name }}</h3>
+                  <span class="method-badge" [class]="getMethodClass(mockApi.method)">
+                    {{ mockApi.method }}
+                  </span>
+                </div>
+                <div class="card-actions">
+                  <button
+                    class="btn-icon"
+                    (click)="toggleMockApiStatus(mockApi)"
+                    [title]="mockApi.isActive ? 'Disable' : 'Enable'"
+                  >
+                    <i [class]="mockApi.isActive ? 'icon-pause' : 'icon-play'"></i>
+                  </button>
+                  <button class="btn-icon" (click)="testMockApi(mockApi)" title="Test API">
+                    <i class="icon-test"></i>
+                  </button>
+                  <button class="btn-icon" (click)="openEditForm(mockApi)" title="Edit">
+                    <i class="icon-edit"></i>
+                  </button>
+                  <button class="btn-icon btn-danger" (click)="deleteMockApi(mockApi)" title="Delete">
+                    <i class="icon-delete"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="api-path">
+                  <code>{{ mockApi.path }}</code>
+                </div>
+                <p class="api-description">{{ mockApi.description || 'No description available' }}</p>
+
+                <div class="api-details">
+                  <div class="detail-item">
+                    <span class="label">Status</span>
+                    <span class="value" [class]="getStatusClass(mockApi.isActive)">
+                      {{ mockApi.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="label">Response</span>
+                    <span class="value status-code">{{ mockApi.statusCode }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="label">Delay</span>
+                    <span class="value delay-value">{{ mockApi.delay }}ms</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="label">Method</span>
+                    <span class="value method-badge" [class]="getMethodClass(mockApi.method)">
+                      {{ mockApi.method }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-footer">
+                <small class="timestamp">
+                  Updated: {{ mockApi.updatedAt | date:'short' }}
+                </small>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages() > 1) {
+          <div class="pagination">
+            <button
+              class="btn-secondary"
+              (click)="loadMockApis(currentPage() - 1)"
+              [disabled]="currentPage() === 1"
+            >
+              Previous
+            </button>
+            <span class="page-info">
+              Page {{ currentPage() }} of {{ totalPages() }}
+            </span>
+            <button
+              class="btn-secondary"
+              (click)="loadMockApis(currentPage() + 1)"
+              [disabled]="currentPage() === totalPages()"
+            >
+              Next
+            </button>
+          </div>
+        }
+      }
+
+      <!-- Empty State -->
+      @if (!isLoading() && !error() && filteredMockApis().length === 0) {
+        <div class="empty-state">
+          <div class="empty-illustration">
+            <i class="icon-empty"></i>
+          </div>
+          <h2>No Mock APIs Found</h2>
+          <p>Get started by creating your first mock API endpoint.</p>
+          <button class="btn-primary" (click)="openCreateForm()">
+            Create Mock API
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Data Records Tab -->
+    <div class="data-records-tab" *ngIf="activeTab() === 'data'">
+      <div class="tab-header">
+        <h2>📊 Mock Data Records</h2>
+        <p>View all data created through your mock API endpoints</p>
+      </div>
+
+      <div class="mock-data-content">
+        <app-mock-data-viewer [mockEndpoints]="mockApis()"></app-mock-data-viewer>
+      </div>
+    </div>
+
+    <!-- User Dashboard Tab -->
+    <div class="user-dashboard-tab" *ngIf="activeTab() === 'users'">
+      <div class="user-content">
+        <app-user-dashboard></app-user-dashboard>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Form -->
+  @if (showCreateForm()) {
+    <div class="modal-overlay" (click)="closeForm()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>{{ selectedMockApi() ? 'Edit' : 'Create' }} Mock API</h2>
+          <button class="btn-icon" (click)="closeForm()">
+            <i class="icon-close"></i>
+          </button>
+        </div>
+
+        <form [formGroup]="mockApiForm" (ngSubmit)="onSubmit()" class="modal-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="name">Name *</label>
+              <input
+                id="name"
+                type="text"
+                formControlName="name"
+                class="form-input"
+                placeholder="Enter API name"
+              >
+              @if (mockApiForm.get('name')?.errors && mockApiForm.get('name')?.touched) {
+                <div class="error-text">Name is required (minimum 3 characters)</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="method">Method *</label>
+              <select id="method" formControlName="method" class="form-select">
+                @for (method of httpMethods; track method) {
+                  <option [value]="method">{{ method }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="path">Path *</label>
+            <input
+              id="path"
+              type="text"
+              formControlName="path"
+              class="form-input"
+              placeholder="/api/users"
+            >
+            @if (mockApiForm.get('path')?.errors && mockApiForm.get('path')?.touched) {
+              <div class="error-text">Path must start with /</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="description">Description</label>
+            <textarea
+              id="description"
+              formControlName="description"
+              class="form-textarea"
+              rows="3"
+              placeholder="Describe what this API does"
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="statusCode">Status Code *</label>
+              <input
+                id="statusCode"
+                type="number"
+                formControlName="statusCode"
+                class="form-input"
+                min="100"
+                max="599"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="delay">Delay (ms)</label>
+              <input
+                id="delay"
+                type="number"
+                formControlName="delay"
+                class="form-input"
+                min="0"
+                max="10000"
+              >
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="responseBody">Response Body (JSON) *</label>
+            <textarea
+              id="responseBody"
+              formControlName="responseBody"
+              class="form-textarea code-input"
+              rows="8"
+              placeholder='{"message": "Hello World"}'
+            ></textarea>
+            @if (mockApiForm.get('responseBody')?.errors && mockApiForm.get('responseBody')?.touched) {
+              <div class="error-text">Valid JSON is required</div>
+            }
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="closeForm()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="mockApiForm.invalid || isLoading()"
+            >
+              {{ isLoading() ? 'Saving...' : (selectedMockApi() ? 'Update' : 'Create') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
